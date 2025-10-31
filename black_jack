@@ -1,0 +1,134 @@
+import random
+chip = 1000
+def deal_card():
+    cards = [2,3,4,5,6,7,8,9,10,'J','Q', 'K','A']
+    return random.choice(cards)
+def score(hand):
+    s = 0
+    temp_hand = hand.copy()
+    for cards in temp_hand:
+        if cards in ['J', 'Q', 'K']:
+            s += 10
+        elif cards == 'A':
+            s += 11
+        else: s += cards
+    while s > 21 and 'A' in temp_hand:
+        s -= 10
+        temp_hand[temp_hand.index('A')] = 1
+    return s
+def can_split(hand):
+    return len(hand) == 2 and hand[0] == hand[1]
+def is_blackjack(hand):
+    return len(hand) == 2 and (('A' in hand) and any(card in hand for card in [10, 'J', 'Q', 'K']))
+def compare(player_score, dealer_score, hand, bet):
+    # không nên để player_hand global vì khi split hand rồi thì compare nó sẽ lấy điểm của hand ban đầu thay vì điểm của 2 split hand
+    # thêm nữa là khi check blackjack thì nó sẽ check ở hand ban đầu chứ không phải 2 split hand
+    global chip
+    if is_blackjack(hand) and not is_blackjack(dealer_hand):
+        chip += bet * 1.5
+        return f"Blackjack. Won {bet * 1.5}$"
+    elif player_score > 21 and dealer_score > 21:
+        return "Draw"
+    elif player_score > 21:
+        chip -= bet
+        return f"You lose. Lost {bet}$"
+    elif dealer_score > 21:
+        chip += bet
+        return f"You win. Won {bet}$"
+    elif player_score > dealer_score:
+        chip += bet
+        return f"You win. Won {bet}$"
+    elif dealer_score > player_score:
+        chip -= bet
+        return f"You lose. Lost {bet}$"
+    else:
+        return "Draw"
+def play():
+    global player_hand, dealer_hand, chip
+    player_hand = [deal_card(), deal_card()]
+    dealer_hand = [deal_card(), deal_card()]
+    split_hand = []
+    if can_split(player_hand):
+        while True:
+            print(f'Your hand is {player_hand}')
+            choice = input('Do you want to split (y / n)? ')
+            if choice in ['y', 'n']:
+                break
+            else: print('Invalid input')
+        if choice == 'y':
+            split_hand.append([player_hand[0]])
+            split_hand.append([player_hand[1]])
+            for i, hand in enumerate(split_hand, start=1):
+                hand.append(deal_card())
+        elif choice == 'n':
+            split_hand.append(player_hand)
+    else: split_hand.append(player_hand)
+    split_bets = [bet for _ in split_hand]
+    for i, hand in enumerate(split_hand, start=1):
+        if len(split_hand) > 1:
+            print(f'\nPlaying hand no.{i}: {hand}')
+        game_over = False
+        while not game_over:
+            player_score = score(hand)
+            print(f"\nYour hand: {hand}, current score: {player_score}")
+            print(f"Dealer's first card: {dealer_hand[0]}")
+            if player_score == 21 or player_score > 21:
+                game_over = True
+            else:
+                print("Action:\n1. Hit\n2. Stand")
+                if len(hand) == 2:
+                    print('3. Double-down')
+                action = input("Choose your action: ").strip().lower()
+                if action == "1":
+                    hand.append(deal_card())
+                elif action == "3" and len(hand) == 2 and split_bets[i-1] <= chip:
+                        split_bets[i-1] *= 2
+                        # để split_bets không sẽ double cả list
+                        # vì đang để split_hand enumerate start=1 mà list của split_bets bắt đầu = 0
+                        # để split_bets[i-1] tức là hand i sẽ tương đương với bet i-1
+                        hand.append(deal_card())
+                        player_score = score(hand)
+                        print('Your betting amount is doubled')
+                        print(f'Your hand: {hand}, current score: {player_score}')
+                        break
+                elif action == "2":
+                    game_over = True
+                else:
+                    print("Invalid. Please try again")
+    dealer_score = score(dealer_hand)
+    while score(dealer_hand) < 17:
+        dealer_hand.append(deal_card())
+        dealer_score = score(dealer_hand)
+    dealer_score = score(dealer_hand)
+    for i, hand in enumerate(split_hand, start=1):
+        player_score = score(hand)
+        if len(split_hand) == 1:
+            print(f"\nYour hand: {hand}, final score: {player_score}")
+        else:
+            print(f"\nYour {i} hand: {hand}, final score: {player_score}")
+        print(f"Dealer's final hand: {dealer_hand}, final score: {dealer_score}")
+        print(compare(player_score, dealer_score, hand, split_bets[i-1]))
+while True:
+    print(f'\nYou currently have {chip}$')
+    while True:
+        try:
+            bet = int(input('Bet amount (100$ - 500$): '))
+            if bet > chip: print('Invalid amount. Please try again.')
+            elif 100 <= bet <= 500: break
+            else: print('Invalid amount. Please try again.')
+        except ValueError:
+            print('Please enter a number')
+    play()
+    while True: 
+        if chip < 100:
+            print('Insufficient chip. Bankrupt')
+            exit()
+        else:
+            again = input("\nDo you want to play again (y/n): ").strip().lower()
+            if again == "n":
+                print("Thanks for playing!")
+                exit()
+            elif again == "y":
+                break
+            else:
+                print("Invalid option")
