@@ -1,0 +1,12 @@
+水果 | fruit
+热 | hot
+天气 | weather
+银行 | bank
+冷 | cold
+苹果 | apple
+身体 | body
+啤酒 | beer
+牛奶 | milk
+些 | a few
+小姐 | Miss
+篮球 | basketball

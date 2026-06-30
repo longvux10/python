@@ -1,0 +1,56 @@
+import random
+i = 0
+with open('leitner_2.txt','r',encoding="utf-8") as file2:
+    lines2 = file2.readlines()
+    temp_lines2 = lines2.copy()
+    random.shuffle(temp_lines2)
+with open('leitner_3.txt','r',encoding="utf-8") as file3:
+    lines3 = file3.readlines()
+    temp_lines3 = lines3.copy()
+    random.shuffle(temp_lines3)
+def demote_promote(line, alines, blines):
+    alines.remove(line)
+    blines.append(line)
+def update_file(lines,filename):
+    with open(filename,'w',encoding='utf-8') as f:
+        f.writelines(lines)
+def ask_qestion(line):
+    QA = line.strip().split(' | ')
+    index = [0,1]
+    random_index = random.choice(index)
+    question = QA[random_index]
+    answer = QA[1-random_index]
+    print(f'\n{question}')
+    user_answer = input('Your answer: ')
+    if user_answer.strip().lower() == answer:
+        print('Correct')
+    else:
+        print(f'Incorrect. The answer is {answer}')
+def line_handler(line,from_file, demote_to=None,promote_to=None):
+    ask_qestion(line)
+    choice = input('Promote/Demote?\n1. Demote\n2. Promote\n3. Stay\nYour choice: ').strip()
+    if choice == '1' and demote_to:
+        demote_promote(line,from_file,demote_to)
+    elif choice == '2' and promote_to:
+        demote_promote(line,from_file,promote_to)
+limit = int(input('Choose today session word limit: '))
+with open('leitner_1.txt','r',encoding="utf-8") as file1:
+    lines1 = file1.readlines()
+    temp_lines1 = lines1.copy()
+    random.shuffle(temp_lines1)
+    while temp_lines1:
+        line1 = temp_lines1.pop(0)
+        line_handler(line1,lines1,promote_to=lines2)
+        i += 1
+        if (i+1) % 10 == 0:
+            line3 = temp_lines3.pop(0)
+            line_handler(line3,lines3,demote_to=lines2)
+        elif (i+1) % 5 == 0:
+            line2 = temp_lines2.pop(0)
+            line_handler(line2,lines2,demote_to=lines1,promote_to=lines3)
+        if i == limit:
+            print('Today limit reach!')
+            break
+update_file(lines1, 'leitner_1.txt')
+update_file(lines2, 'leitner_2.txt')
+update_file(lines3, 'leitner_3.txt')
